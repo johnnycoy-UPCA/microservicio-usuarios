@@ -5,12 +5,14 @@ import co.edu.clase.microservicio_usuarios.dominio.api.ConsultarContactoClienteS
 import co.edu.clase.microservicio_usuarios.dominio.api.ConsultarUsuarioServicioPuerto;
 import co.edu.clase.microservicio_usuarios.dominio.api.CrearEmpleadoServicioPuerto;
 import co.edu.clase.microservicio_usuarios.dominio.api.CrearPropietarioServicioPuerto;
+import co.edu.clase.microservicio_usuarios.dominio.api.ListarPropietariosServicioPuerto;
 import co.edu.clase.microservicio_usuarios.dominio.api.RegistrarClienteServicioPuerto;
 import co.edu.clase.microservicio_usuarios.dominio.api.ValidarEmpleadoServicioPuerto;
 import co.edu.clase.microservicio_usuarios.dominio.casouso.AutenticarUsuarioCasoUso;
 import co.edu.clase.microservicio_usuarios.dominio.casouso.ConsultarUsuarioCasoUso;
 import co.edu.clase.microservicio_usuarios.dominio.casouso.CrearEmpleadoCasoUso;
 import co.edu.clase.microservicio_usuarios.dominio.casouso.CrearPropietarioCasoUso;
+import co.edu.clase.microservicio_usuarios.dominio.casouso.ListarPropietariosCasoUso;
 import co.edu.clase.microservicio_usuarios.dominio.casouso.RegistrarClienteCasoUso;
 import co.edu.clase.microservicio_usuarios.dominio.casouso.ValidarEmpleadoCasoUso;
 import co.edu.clase.microservicio_usuarios.dominio.casouso.ConsultarContactoClienteCasoUso;
@@ -147,6 +149,17 @@ public class BeansConfiguracion {
                             usuarioPersistenciaPuerto) {
 
         return new ConsultarContactoClienteCasoUso(
+                usuarioPersistenciaPuerto
+        );
+    }
+
+    @Bean
+    public ListarPropietariosServicioPuerto
+            listarPropietariosServicioPuerto(
+                    UsuarioPersistenciaPuerto
+                            usuarioPersistenciaPuerto) {
+
+        return new ListarPropietariosCasoUso(
                 usuarioPersistenciaPuerto
         );
     }

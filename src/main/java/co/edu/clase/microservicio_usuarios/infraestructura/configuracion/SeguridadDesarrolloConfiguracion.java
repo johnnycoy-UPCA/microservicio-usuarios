@@ -10,6 +10,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Profile;
 import org.springframework.http.HttpMethod;
+import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.web.SecurityFilterChain;
@@ -41,6 +42,7 @@ public class SeguridadDesarrolloConfiguracion {
             HttpSecurity seguridadHttp) throws Exception {
 
         seguridadHttp
+				.cors(Customizer.withDefaults())
                 .csrf(csrf -> csrf
 					.ignoringRequestMatchers(
 						"/h2-console/**",
@@ -88,12 +90,28 @@ public class SeguridadDesarrolloConfiguracion {
 									+ "/*/contacto"
 					)
 					.hasRole("INTERNAL")
+					// .requestMatchers(
+					// 	ConstantesApi.API_USUARIOS
+					// 	+ ConstantesApi.PROPIETARIOS
+					// )
+					// .hasRole(
+					// 	PerfilUsuario.ADMINISTRADOR.name()
+					// )
 					.requestMatchers(
-						ConstantesApi.API_USUARIOS
-						+ ConstantesApi.PROPIETARIOS
+							HttpMethod.GET,
+							ConstantesApi.API_USUARIOS
+							+ ConstantesApi.PROPIETARIOS
 					)
 					.hasRole(
-						PerfilUsuario.ADMINISTRADOR.name()
+							PerfilUsuario.ADMINISTRADOR.name()
+					)
+					.requestMatchers(
+							HttpMethod.POST,
+							ConstantesApi.API_USUARIOS
+							+ ConstantesApi.PROPIETARIOS
+					)
+					.hasRole(
+							PerfilUsuario.ADMINISTRADOR.name()
 					)
 					.requestMatchers(
 						"/api/v1/usuarios/*/validacion"

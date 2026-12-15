@@ -1,5 +1,6 @@
 package co.edu.clase.microservicio_usuarios.infraestructura.entrada.rest.controlador;
 
+import co.edu.clase.microservicio_usuarios.aplicacion.dto.respuesta.PaginaRespuestaDto;
 import co.edu.clase.microservicio_usuarios.aplicacion.dto.respuesta.UsuarioRespuestaDto;
 import co.edu.clase.microservicio_usuarios.aplicacion.dto.solicitud.CrearEmpleadoSolicitudDto;
 import co.edu.clase.microservicio_usuarios.aplicacion.dto.solicitud.CrearPropietarioSolicitudDto;
@@ -8,15 +9,18 @@ import co.edu.clase.microservicio_usuarios.aplicacion.handler.ConsultarContactoC
 import co.edu.clase.microservicio_usuarios.aplicacion.handler.ConsultarUsuarioHandler;
 import co.edu.clase.microservicio_usuarios.aplicacion.handler.CrearEmpleadoHandler;
 import co.edu.clase.microservicio_usuarios.aplicacion.handler.CrearPropietarioHandler;
+import co.edu.clase.microservicio_usuarios.aplicacion.handler.ListarPropietariosHandler;
 import co.edu.clase.microservicio_usuarios.aplicacion.handler.RegistrarClienteHandler;
 import co.edu.clase.microservicio_usuarios.aplicacion.handler.ValidarEmpleadoHandler;
+import co.edu.clase.microservicio_usuarios.dominio.excepcion.ExcepcionUsuarios;
 import co.edu.clase.microservicio_usuarios.infraestructura.entrada.rest.manejador.ManejadorGlobalExcepciones;
 import co.edu.clase.microservicio_usuarios.infraestructura.entrada.seguridad.UsuarioAutenticado;
 import co.edu.clase.microservicio_usuarios.util.constantes.ConstantesApi;
+import co.edu.clase.microservicio_usuarios.util.constantes.MensajesError;
+import co.edu.clase.microservicio_usuarios.util.constantes.CodigosError;
+import co.edu.clase.microservicio_usuarios.util.enumeraciones.CategoriaError;
 import co.edu.clase.microservicio_usuarios.util.enumeraciones.PerfilUsuario;
 import com.fasterxml.jackson.databind.ObjectMapper;
-// import jakarta.validation.Validation;
-// import jakarta.validation.Validator;
 import org.springframework.validation.beanvalidation.LocalValidatorFactoryBean;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -41,9 +45,11 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+// import static org.mockito.Mockito.never;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 
 @ExtendWith(MockitoExtension.class)
 class UsuarioControladorRestTest {
@@ -60,6 +66,8 @@ class UsuarioControladorRestTest {
 	private ValidarEmpleadoHandler validarEmpleadoHandler;
 	@Mock
 	private ConsultarContactoClienteHandler consultarContactoClienteHandler;
+	@Mock
+	private ListarPropietariosHandler listarPropietariosHandler;
 
     private MockMvc mockMvc;
     private ObjectMapper objectMapper;
@@ -73,7 +81,8 @@ class UsuarioControladorRestTest {
 				registrarClienteHandler,
 				crearEmpleadoHandler,
 				validarEmpleadoHandler,
-				consultarContactoClienteHandler
+				consultarContactoClienteHandler,
+				listarPropietariosHandler
 			);
 
         // Validator validador = Validation
@@ -414,5 +423,231 @@ class UsuarioControladorRestTest {
 		);
 
 		return respuesta;
+	}
+
+	@Test
+	void debeListarPropietariosYResponderOk()
+			throws Exception {
+
+		UsuarioRespuestaDto propietarioActivo =
+				crearRespuestaValida();
+
+		UsuarioRespuestaDto propietarioInactivo =
+				crearRespuestaValida();
+
+		propietarioInactivo.setId(2L);
+		propietarioInactivo.setNombre("Carlos");
+		propietarioInactivo.setActivo(false);
+
+		PaginaRespuestaDto<UsuarioRespuestaDto> pagina =
+				new PaginaRespuestaDto<>(
+						List.of(
+								propietarioActivo,
+								propietarioInactivo
+						),
+						0,
+						10,
+						2,
+						1,
+						true,
+						true
+				);
+
+		when(listarPropietariosHandler.ejecutar(
+				0,
+				10
+		)).thenReturn(pagina);
+
+		mockMvc.perform(
+						get(
+								ConstantesApi.API_USUARIOS
+										+ ConstantesApi.PROPIETARIOS
+						)
+								.param("pagina", "0")
+								.param("tamano", "10")
+				)
+				.andExpect(status().isOk())
+				.andExpect(
+						jsonPath("$.contenido.length()")
+								.value(2)
+				)
+				.andExpect(
+						jsonPath("$.contenido[0].id")
+								.value(1)
+				)
+				.andExpect(
+						jsonPath("$.contenido[0].perfil")
+								.value("PROPIETARIO")
+				)
+				.andExpect(
+						jsonPath("$.contenido[0].activo")
+								.value(true)
+				)
+				.andExpect(
+						jsonPath("$.contenido[1].id")
+								.value(2)
+				)
+				.andExpect(
+						jsonPath("$.contenido[1].activo")
+								.value(false)
+				)
+				.andExpect(
+						jsonPath("$.paginaActual")
+								.value(0)
+				)
+				.andExpect(
+						jsonPath("$.tamanoPagina")
+								.value(10)
+				)
+				.andExpect(
+						jsonPath("$.totalElementos")
+								.value(2)
+				)
+				.andExpect(
+						jsonPath("$.totalPaginas")
+								.value(1)
+				)
+				.andExpect(
+						jsonPath("$.primera")
+								.value(true)
+				)
+				.andExpect(
+						jsonPath("$.ultima")
+								.value(true)
+				)
+				.andExpect(
+						jsonPath(
+								"$.contenido[0].clave"
+						).doesNotExist()
+				);
+
+		verify(listarPropietariosHandler)
+				.ejecutar(0, 10);
+	}
+
+	@Test
+	void debeDevolverPaginaVacia()
+			throws Exception {
+
+		PaginaRespuestaDto<UsuarioRespuestaDto> pagina =
+				new PaginaRespuestaDto<>(
+						List.of(),
+						0,
+						10,
+						0,
+						0,
+						true,
+						true
+				);
+
+		when(listarPropietariosHandler.ejecutar(
+				0,
+				10
+		)).thenReturn(pagina);
+
+		mockMvc.perform(
+						get(
+								ConstantesApi.API_USUARIOS
+										+ ConstantesApi.PROPIETARIOS
+						)
+				)
+				.andExpect(status().isOk())
+				.andExpect(
+						jsonPath("$.contenido.length()")
+								.value(0)
+				)
+				.andExpect(
+						jsonPath("$.totalElementos")
+								.value(0)
+				)
+				.andExpect(
+						jsonPath("$.totalPaginas")
+								.value(0)
+				);
+
+		verify(listarPropietariosHandler)
+				.ejecutar(0, 10);
+	}
+
+	@Test
+	void debeRecibirPaginacionPersonalizada()
+			throws Exception {
+
+		PaginaRespuestaDto<UsuarioRespuestaDto> pagina =
+				new PaginaRespuestaDto<>(
+						List.of(),
+						2,
+						5,
+						10,
+						2,
+						false,
+						true
+				);
+
+		when(listarPropietariosHandler.ejecutar(
+				2,
+				5
+		)).thenReturn(pagina);
+
+		mockMvc.perform(
+						get(
+								ConstantesApi.API_USUARIOS
+										+ ConstantesApi.PROPIETARIOS
+						)
+								.param("pagina", "2")
+								.param("tamano", "5")
+				)
+				.andExpect(status().isOk())
+				.andExpect(
+						jsonPath("$.paginaActual")
+								.value(2)
+				)
+				.andExpect(
+						jsonPath("$.tamanoPagina")
+								.value(5)
+				);
+
+		verify(listarPropietariosHandler)
+				.ejecutar(2, 5);
+	}
+
+	@Test
+	void debeRechazarPaginacionInvalida()
+			throws Exception {
+
+		when(listarPropietariosHandler.ejecutar(
+				-1,
+				10
+		)).thenThrow(
+				new ExcepcionUsuarios(
+						CodigosError.SOLICITUD_INVALIDA,
+						MensajesError.SOLICITUD_INVALIDA,
+						CategoriaError.VALIDACION
+				)
+		);
+
+		mockMvc.perform(
+						get(
+								ConstantesApi.API_USUARIOS
+										+ ConstantesApi.PROPIETARIOS
+						)
+								.param("pagina", "-1")
+								.param("tamano", "10")
+				)
+				.andExpect(status().isBadRequest())
+				.andExpect(
+						jsonPath("$.codigo")
+								.value(
+										CodigosError
+												.SOLICITUD_INVALIDA
+								)
+				)
+				.andExpect(
+						jsonPath("$.estado")
+								.value(400)
+				);
+
+		verify(listarPropietariosHandler)
+				.ejecutar(-1, 10);
 	}
 }
