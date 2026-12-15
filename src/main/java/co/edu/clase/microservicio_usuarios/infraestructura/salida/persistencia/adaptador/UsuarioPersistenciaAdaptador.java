@@ -1,13 +1,18 @@
 package co.edu.clase.microservicio_usuarios.infraestructura.salida.persistencia.adaptador;
 
+import co.edu.clase.microservicio_usuarios.dominio.modelo.PaginaResultado;
 import co.edu.clase.microservicio_usuarios.dominio.modelo.Usuario;
 import co.edu.clase.microservicio_usuarios.dominio.spi.UsuarioPersistenciaPuerto;
 import co.edu.clase.microservicio_usuarios.infraestructura.salida.persistencia.entidad.UsuarioEntidad;
 import co.edu.clase.microservicio_usuarios.infraestructura.salida.persistencia.mapeador.UsuarioPersistenciaMapeador;
 import co.edu.clase.microservicio_usuarios.infraestructura.salida.persistencia.repositorio.UsuarioJpaRepositorio;
+import co.edu.clase.microservicio_usuarios.util.enumeraciones.PerfilUsuario;
 
 import java.util.Optional;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -68,5 +73,45 @@ public class UsuarioPersistenciaAdaptador
 		return usuarioJpaRepositorio
 				.findById(usuarioId)
 				.map(usuarioPersistenciaMapeador::aModelo);
+	}
+
+	@Override
+	@Transactional(readOnly = true)
+	public PaginaResultado<Usuario> listarPorPerfil(
+			PerfilUsuario perfil,
+			int pagina,
+			int tamano) {
+
+		PageRequest paginacion =
+				PageRequest.of(
+						pagina,
+						tamano,
+						Sort.by(
+								Sort.Direction.ASC,
+								"id"
+						)
+				);
+
+		Page<UsuarioEntidad> resultado =
+				usuarioJpaRepositorio.findByRolNombre(
+						perfil,
+						paginacion
+				);
+
+		return new PaginaResultado<>(
+				resultado.getContent()
+						.stream()
+						.map(
+								usuarioPersistenciaMapeador
+										::aModelo
+						)
+						.toList(),
+				resultado.getNumber(),
+				resultado.getSize(),
+				resultado.getTotalElements(),
+				resultado.getTotalPages(),
+				resultado.isFirst(),
+				resultado.isLast()
+		);
 	}
 }

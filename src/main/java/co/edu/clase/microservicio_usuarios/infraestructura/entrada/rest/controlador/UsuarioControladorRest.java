@@ -2,6 +2,7 @@ package co.edu.clase.microservicio_usuarios.infraestructura.entrada.rest.control
 
 import co.edu.clase.microservicio_usuarios.aplicacion.dto.respuesta.ContactoClienteRespuestaDto;
 import co.edu.clase.microservicio_usuarios.aplicacion.dto.respuesta.EmpleadoValidacionRespuestaDto;
+import co.edu.clase.microservicio_usuarios.aplicacion.dto.respuesta.PaginaRespuestaDto;
 import co.edu.clase.microservicio_usuarios.aplicacion.dto.respuesta.UsuarioConsultaRespuestaDto;
 import co.edu.clase.microservicio_usuarios.aplicacion.dto.respuesta.UsuarioRespuestaDto;
 import co.edu.clase.microservicio_usuarios.aplicacion.dto.solicitud.CrearEmpleadoSolicitudDto;
@@ -11,6 +12,7 @@ import co.edu.clase.microservicio_usuarios.aplicacion.handler.ConsultarContactoC
 import co.edu.clase.microservicio_usuarios.aplicacion.handler.ConsultarUsuarioHandler;
 import co.edu.clase.microservicio_usuarios.aplicacion.handler.CrearEmpleadoHandler;
 import co.edu.clase.microservicio_usuarios.aplicacion.handler.CrearPropietarioHandler;
+import co.edu.clase.microservicio_usuarios.aplicacion.handler.ListarPropietariosHandler;
 import co.edu.clase.microservicio_usuarios.aplicacion.handler.RegistrarClienteHandler;
 import co.edu.clase.microservicio_usuarios.aplicacion.handler.ValidarEmpleadoHandler;
 import co.edu.clase.microservicio_usuarios.infraestructura.entrada.seguridad.UsuarioAutenticado;
@@ -29,6 +31,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 
@@ -42,6 +45,7 @@ import org.springframework.web.bind.annotation.RestController;
 public class UsuarioControladorRest {
 
     private final CrearPropietarioHandler crearPropietarioHandler;
+	private final ListarPropietariosHandler listarPropietariosHandler;
 	private final ConsultarUsuarioHandler consultarUsuarioHandler;
 	private final RegistrarClienteHandler registrarClienteHandler;
 	private final CrearEmpleadoHandler crearEmpleadoHandler;
@@ -54,7 +58,9 @@ public class UsuarioControladorRest {
             RegistrarClienteHandler registrarClienteHandler,
 			CrearEmpleadoHandler crearEmpleadoHandler,
 			ValidarEmpleadoHandler validarEmpleadoHandler,
-			ConsultarContactoClienteHandler consultarContactoClienteHandler) {
+			ConsultarContactoClienteHandler consultarContactoClienteHandler,
+			ListarPropietariosHandler listarPropietariosHandler
+		) {
 
         this.crearPropietarioHandler = crearPropietarioHandler;
         this.consultarUsuarioHandler = consultarUsuarioHandler;
@@ -62,6 +68,7 @@ public class UsuarioControladorRest {
 		this.crearEmpleadoHandler = crearEmpleadoHandler;
 		this.validarEmpleadoHandler = validarEmpleadoHandler;
 		this.consultarContactoClienteHandler = consultarContactoClienteHandler;
+		this.listarPropietariosHandler = listarPropietariosHandler;
     }
 
     @Operation(
@@ -111,6 +118,57 @@ public class UsuarioControladorRest {
 			.status(HttpStatus.CREATED)
 			.body(respuesta);
     }
+
+	@Operation(
+			summary = "Listar propietarios",
+			description =
+					"Consulta paginada de usuarios con perfil "
+					+ "PROPIETARIO, incluyendo activos "
+					+ "e inactivos. Operación exclusiva "
+					+ "del administrador."
+	)
+	@SecurityRequirement(
+			name = "autenticacionBearer"
+	)
+	@ApiResponses({
+		@ApiResponse(
+			responseCode = "200",
+			description = "Propietarios consultados correctamente"
+		),
+		@ApiResponse(
+			responseCode = "400",
+			description = "Parámetros de paginación inválidos"
+		),
+		@ApiResponse(
+			responseCode = "401",
+			description = "Token ausente, inválido o expirado"
+		),
+		@ApiResponse(
+			responseCode = "403",
+			description = "El usuario no tiene perfil administrador"
+		),
+		@ApiResponse(
+			responseCode = "500",
+			description = "Error interno del microservicio"
+		)
+	})
+	@GetMapping(ConstantesApi.PROPIETARIOS)
+	public ResponseEntity<
+			PaginaRespuestaDto<UsuarioRespuestaDto>>
+			listarPropietarios(
+					@RequestParam(defaultValue = "0")
+					int pagina,
+
+					@RequestParam(defaultValue = "10")
+					int tamano) {
+
+		return ResponseEntity.ok(
+				listarPropietariosHandler.ejecutar(
+						pagina,
+						tamano
+				)
+		);
+	}
 
 	@Operation(
 		summary = "Consultar usuario para validación interna",
